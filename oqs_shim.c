@@ -17,12 +17,21 @@ static size_t dili_pk_len=0, dili_sk_len=0, dili_sig_len=0;
 static uint8_t *kyber_pk = NULL, *kyber_sk = NULL, *kyber_ct = NULL, *kyber_k = NULL;
 static size_t kyber_pk_len=0, kyber_sk_len=0, kyber_ct_len=0, kyber_k_len=0;
 
+static const char *KEM_NAME = "ML-KEM-512";
+static const char *SIG_NAME = "ML-DSA-44";
+
+const char *kem_selected_name(void) {
+  return KEM_NAME;
+}
+
+const char *dili_selected_name(void) { return SIG_NAME; }
+
 static void ensure_sig() {
-  if (!sig) { sig = OQS_SIG_new(OQS_SIG_alg_dilithium_2); }
+  if (!sig) sig = OQS_SIG_new(SIG_NAME);
 }
 
 static void ensure_kem() {
-  if (!kem) { kem = OQS_KEM_new(OQS_KEM_alg_kyber_512); }
+  if (!kem) { kem = OQS_KEM_new(KEM_NAME); }
 }
 
 static void alloc_replace(uint8_t **p, size_t *plen, size_t n) {
@@ -74,14 +83,14 @@ EXPORT int kyber_encaps(uint8_t *pk, size_t pk_len) {
   if (!kem || pk_len != kem->length_public_key) return 2;
   alloc_replace(&kyber_ct, &kyber_ct_len, kem->length_ciphertext);
   alloc_replace(&kyber_k, &kyber_k_len, kem->length_shared_secret);
-  return OQS_KEM_decaps(kem, kyber_ct, kyber_k, pk);
+  return OQS_KEM_encaps(kem, kyber_ct, kyber_k, pk);
 }
 
 EXPORT int kyber_decaps(uint8_t *sk, size_t sk_len, uint8_t *ct, size_t ct_len) {
   ensure_kem();
   if (!kem || sk_len != kem->length_secret_key || ct_len != kem->length_ciphertext) return 2;
   alloc_replace(&kyber_k, &kyber_k_len, kem->length_shared_secret);
-  return OQS_KEM_decaps(kem, kyber_k, sk, ct);
+  return OQS_KEM_decaps(kem, kyber_k, ct, sk);
 }
 
 // getters for JS
